@@ -1,0 +1,6 @@
+{
+  "name": "WinterSmog Shield",
+  "description": "Urban Air Quality Assistant, AI Response Engine, and Choice-to-Impact Ledger for navigating severe winter smog.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

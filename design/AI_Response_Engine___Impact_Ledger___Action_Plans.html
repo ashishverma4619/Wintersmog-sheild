@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Response Engine — Impact Ledger & Action Plans</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            },
+            aqi: {
+              good: '#10b981',
+              moderate: '#f59e0b',
+              poor: '#f97316',
+              verypoor: '#ef4444',
+              severe: '#be123c',
+              hazardous: '#881337'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .light-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
+
+  <!-- TOP APP HEADER -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-cyan-500 flex items-center justify-center shadow-md shadow-emerald-500/20 text-white font-bold">
+          <i data-lucide="cpu" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+              AI Response Engine
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Execution Hub</span>
+            </h1>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Action Plan Synthesis & Impact Ledger Evaluation Center</p>
+        </div>
+      </div>
+
+      <!-- Action Nav Buttons -->
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- Live Engine Status -->
+        <div id="engineStatusBadge" class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Engine: Local Rule-Base + LLM Fallback Ready</span>
+        </div>
+
+        <button id="viewPromptBtn" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold transition shadow-sm">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+          <span>Prompt Blueprint</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN ENGINE DASHBOARD -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ENGINE CONTROL STRIP & SCENARIO SWITCHER -->
+    <section class="light-card rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm bg-gradient-to-br from-white via-slate-50/70 to-emerald-50/30">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold tracking-wide uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+              Active Synthesis Pipeline
+            </span>
+            <span class="text-xs text-slate-600 font-medium">Select scenario to execute through the Master Prompt rules</span>
+          </div>
+          <p class="text-sm font-semibold text-slate-900 mt-1">
+            Simulate or generate comprehensive winter pollution response strategies:
+          </p>
+        </div>
+
+        <!-- Mode Select Tabs -->
+        <div class="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
+          <button id="tabRoutine" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-xs" data-mode="routine">
+            1. Daily Routine Planner
+          </button>
+          <button id="tabIaq" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900" data-mode="iaq_lab">
+            2. IAQ Hack Lab
+          </button>
+          <button id="tabSwaps" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900" data-mode="sustainable_swaps">
+            3. Sustainable Swaps
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Preset Selector Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-4 border-t border-slate-200/80 mt-4">
+        <button id="execScenarioA" class="preset-btn p-3 rounded-xl border border-rose-200 bg-white hover:bg-rose-50/50 text-left transition flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-rose-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              Scenario A: Morning Inversion
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">AQI 385 · High NO2 & PM2.5 · Kids & Seniors</div>
+          </div>
+          <i data-lucide="play-circle" class="w-4 h-4 text-rose-600"></i>
+        </button>
+
+        <button id="execScenarioB" class="preset-btn p-3 rounded-xl border border-amber-200 bg-white hover:bg-amber-50/50 text-left transition flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-amber-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              Scenario B: Evening Commute
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">AQI 290 · Dense Complex · Purifier-less</div>
+          </div>
+          <i data-lucide="play-circle" class="w-4 h-4 text-amber-600"></i>
+        </button>
+
+        <button id="execScenarioC" class="preset-btn p-3 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50/50 text-left transition flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-indigo-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              Scenario C: Community RWA Action
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">AQI 340 · Biomass & Idling Defense</div>
+          </div>
+          <i data-lucide="play-circle" class="w-4 h-4 text-indigo-600"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2-COLUMN VIEW: GENERATED PLAN TIMELINE (LEFT) & IMPACT LEDGER + REASONING (RIGHT) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT: GENERATED ACTION PLAN & TIMELINE (6 COLS) -->
+      <section class="lg:col-span-6 space-y-4">
+        
+        <!-- Summary Health Metric Banner -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="light-card p-4 rounded-xl border border-slate-200 bg-white">
+            <div class="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Estimated Exposure Reduction</div>
+            <div id="statExposure" class="text-xl font-bold font-mono text-emerald-600 mt-1">-70% to -78%</div>
+            <div class="text-[10px] text-slate-500 mt-0.5 font-medium">via thermal inversion scheduling</div>
+          </div>
+          <div class="light-card p-4 rounded-xl border border-slate-200 bg-white">
+            <div class="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Safe Ventilation Window</div>
+            <div id="statVentilation" class="text-xl font-bold font-mono text-amber-600 mt-1">1:00 PM – 3:30 PM</div>
+            <div class="text-[10px] text-slate-500 mt-0.5 font-medium">peak boundary layer dispersion</div>
+          </div>
+        </div>
+
+        <!-- Generated Action Schedule -->
+        <div class="light-card rounded-2xl p-5 border border-slate-200 space-y-4 bg-white">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i>
+              <h3 id="planTitle" class="text-sm font-bold text-slate-900">
+                Severe Morning Inversion Response Schedule
+              </h3>
+            </div>
+            <span id="planBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+              Live Generated
+            </span>
+          </div>
+
+          <!-- Cards Stack -->
+          <div id="actionListContainer" class="space-y-3.5">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT: CHOICE → DIRECT IMPACT LEDGER (6 COLS) -->
+      <section class="lg:col-span-6 space-y-4">
+
+        <!-- Impact Ledger Header Card -->
+        <div class="light-card rounded-2xl p-5 border border-slate-200 space-y-4 bg-white">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="git-commit" class="w-4 h-4 text-cyan-600"></i>
+                <span>Choice → Direct Impact Ledger</span>
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Exact correlation of actions to individual exposure vs neighborhood footprint
+              </p>
+            </div>
+            <div class="flex items-center space-x-1.5 no-print">
+              <button id="copyLedgerBtn" class="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-700 transition">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copy</span>
+              </button>
+              <button id="printLedgerBtn" class="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-700 transition">
+                <i data-lucide="printer" class="w-3 h-3"></i>
+                <span>Print</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Impact Ledger Rows / Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px] bg-slate-50">
+                  <th class="py-2.5 px-3">Choice / Action</th>
+                  <th class="py-2.5 px-3 text-emerald-700">Direct Personal Exposure Impact</th>
+                  <th class="py-2.5 px-3 text-cyan-700">Community Emission Impact</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody" class="divide-y divide-slate-100 text-slate-700 font-normal">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- AI Persona Adaptation & Epistemic Reasoning Panel -->
+        <div class="light-card rounded-2xl p-4 border border-indigo-200 bg-indigo-50/50 space-y-3">
+          <div class="flex items-center space-x-2 text-indigo-900 font-bold text-xs">
+            <i data-lucide="brain-circuit" class="w-4 h-4 text-indigo-600"></i>
+            <span>AI Reasoning & Grounding Audit</span>
+          </div>
+          <p class="text-xs text-indigo-950 leading-relaxed">
+            The assistant synthesizes outputs using strict meteorological inversion logic: cold dense surface layers (0–100m) trapping particulate plumes between 6:00–10:30 AM. Interventions prioritize high-impact source elimination and filtration barriers over passive avoidance.
+          </p>
+          <div class="grid grid-cols-2 gap-2 text-[11px] pt-1">
+            <div class="p-2 rounded-lg bg-white border border-indigo-200 text-indigo-900">
+              <strong>Personal Dose Guard:</strong> Certified N95 with tight nose bridge seal reduces inhaled PM2.5 by ~95% during transit corridors.
+            </div>
+            <div class="p-2 rounded-lg bg-white border border-indigo-200 text-indigo-900">
+              <strong>Source Quarantine:</strong> Banning unvented frying & dry brooming removes the two largest indoor particulate generators.
+            </div>
+          </div>
+        </div>
+
+        <!-- Health Safety Guardrail -->
+        <div class="light-card rounded-2xl p-4 border border-amber-200 bg-amber-50/60 text-xs text-amber-900 flex items-start space-x-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+          <div>
+            <strong class="font-bold">Medical Safety Disclaimer:</strong> Environmental engineering and lifestyle hacks reduce particle exposure but do not replace clinical prescriptions or emergency pulmonology care.
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- PROMPT BLUEPRINT MODAL -->
+  <div id="promptModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center space-x-2 text-slate-900 font-bold text-sm">
+          <i data-lucide="terminal" class="w-4 h-4 text-emerald-600"></i>
+          <span>Master System Prompt Rules</span>
+        </div>
+        <button id="closePromptBtn" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <pre class="p-4 rounded-xl bg-slate-900 text-slate-100 text-[11px] font-mono whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto">You are the Urban Air Quality Assistant, a practical, empathetic GenAI copilot helping families and communities navigate severe winter smog and urban air pollution.
+
+Core Responsibilities:
+1. Low-Emission Daily Routines: Create realistic morning-to-night schedules accounting for winter temperature inversions, calm wind stagnation, rush-hour spikes, and midday dispersion windows.
+2. Indoor Air Quality (IAQ) Hacks: Suggest practical, budget-aware actions—clean-room prioritization, sealing drafts/door gaps, timing window ventilation, filtration/DIY box-fan setups, and cutting indoor PM2.5 sources (cooking smoke, incense/candles, dry sweeping).
+3. Sustainable Alternatives: Recommend realistic low-emission swaps for commuting, errands, warmth/heating, and neighborhood habits tailored to the user's location and lifestyle.
+4. Direct Impact Explanations: For every recommendation, clearly state the direct impact of the choice—both on immediate personal/indoor exposure (PM2.5, PM10, NO2) and on local community emissions.</pre>
+
+      <div class="flex justify-end pt-2">
+        <button id="closePromptModalBottom" class="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold hover:bg-slate-900">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs flex items-center space-x-2 transform translate-y-16 opacity-0 transition duration-300 pointer-events-none">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMsg">Action plan updated!</span>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // Data Repository
+    const scenarios = {
+      scenarioA: {
+        title: "Severe Morning Inversion Plan (AQI 385)",
+        exposure: "-72% to -80%",
+        ventilation: "1:00 PM – 3:30 PM",
+        actions: [
+          {
+            time: "06:30 AM – 09:30 AM",
+            badge: "Peak Inversion",
+            badgeColor: "rose",
+            title: "Hermetic Clean-Room Quarantine & Commute Deferral",
+            description: "Cold ground thermal blanket traps vehicle emissions within 50m of ground level. Strictly cancel elderly outdoor walks and mask school children with N95 respirators.",
+            tactic: "Latch arterial road windows; engage master bedroom HEPA purifier on maximum airflow rate."
+          },
+          {
+            time: "12:45 PM – 03:30 PM",
+            badge: "Solar Dispersion",
+            badgeColor: "emerald",
+            title: "Planetary Boundary Layer Flushing & Essential Errands",
+            description: "Solar heating breaks the inversion layer, lifting particulate concentration to the daily minimum. Conduct 20-minute leeward cross-ventilation.",
+            tactic: "Open leeward screened windows for 20 minutes to purge indoor CO2; batch afternoon errands."
+          },
+          {
+            time: "05:30 PM – 08:30 PM",
+            badge: "Evening Rush",
+            badgeColor: "amber",
+            title: "Traffic Infiltration Defense & Clean Cooking Protocols",
+            description: "Twilight cools the surface, reforming the inversion lid over commuter exhaust. Isolate kitchen door and avoid high-heat oil frying.",
+            tactic: "Operate kitchen exhaust hood 3 mins before cooking; seal living room doors against street draft."
+          },
+          {
+            time: "09:30 PM – 07:00 AM",
+            badge: "Night Sanctuary",
+            badgeColor: "indigo",
+            title: "Sleep Sanctuary Infiltration Defense",
+            description: "8 hours of sustained breathing in poor IAQ spikes bronchial inflammation. Keep asthmatics in the interior-most sealed bedroom.",
+            tactic: "Place damp rolled towel at threshold gap; run purifier in whisper mode at pillow height."
+          }
+        ],
+        ledger: [
+          {
+            choice: "Reschedule morning walks & mask children with N95",
+            personal: "Prevents high-volume inhalation of raw PM2.5 (>350 µg/m³) and toxic diesel exhaust at peak inversion",
+            community: "Reduces cold-start idling traffic in residential school drop-off zones"
+          },
+          {
+            choice: "Strict 20-min midday window flush (1:00 PM - 3:00 PM)",
+            personal: "Lowers indoor CO2 below 800 ppm without introducing hazardous morning/evening soot",
+            community: "Minimizes continuous reliance on energy-intensive whole-house HVAC fans"
+          },
+          {
+            choice: "Microfiber wet-mopping; zero dry brooming",
+            personal: "Eliminates resuspension of toxic heavy particles into child & pet respiratory zones",
+            community: "Stops dust clouds from spreading into shared corridors and apartment stairwells"
+          },
+          {
+            choice: "Electric blankets & closed doors over open fire braziers",
+            personal: "Zero carbon monoxide or polycyclic aromatic hydrocarbon (PAH) inhalation",
+            community: "Eliminates local open burning smoke affecting ground-floor residents"
+          }
+        ]
+      },
+      scenarioB: {
+        title: "Evening Stagnation & Purifier-Less IAQ Plan (AQI 290)",
+        exposure: "-55% to -65%",
+        ventilation: "12:30 PM – 4:00 PM",
+        actions: [
+          {
+            time: "All-Day Setup",
+            badge: "DIY IAQ Lab",
+            badgeColor: "emerald",
+            title: "DIY Corsi-Rosenthal Box Air Filtration Setup",
+            description: "Construct a high-CADR air filtration unit using a standard 20-inch box fan and MERV-13 furnace filters at 1/5th the cost of commercial purifiers.",
+            tactic: "Tape MERV-13 filter securely to fan intake; position 2 feet off floor in the central living room."
+          },
+          {
+            time: "05:00 PM – 07:30 PM",
+            badge: "Commute Transit",
+            badgeColor: "cyan",
+            title: "Metro Transit & Anti-Idling Commuter Switch",
+            description: "Avoid sitting inside stop-and-go road traffic where vehicle cabin air collects concentrated tailpipe NO2 and particulate matter.",
+            tactic: "Switch to electric metro transit or carpool; set vehicle AC to internal recirculation mode."
+          },
+          {
+            time: "Evening Cooking",
+            badge: "Source Elimination",
+            badgeColor: "rose",
+            title: "Zero-Combustion Cooking & Smoke Evacuation",
+            description: "Cooking oil smoking and gas flames can cause indoor PM2.5 spikes exceeding 400 µg/m³ in dense apartments.",
+            tactic: "Cover frying pans with lids; ban incense sticks and paraffin candles indoors."
+          },
+          {
+            time: "Nighttime",
+            badge: "Chamber Zoning",
+            badgeColor: "indigo",
+            title: "Interior Sleeping Chamber Draft Exclusion",
+            description: "Seal door bottoms with weatherstripping to restrict particulate seepage from shared apartment hallways.",
+            tactic: "Apply adhesive foam tape to door frame and roll towel at door underside."
+          }
+        ],
+        ledger: [
+          {
+            choice: "Construct DIY Box-Fan MERV-13 Purifier",
+            personal: "Delivers clean air delivery rate (CADR) equivalent to $300 purifier at fraction of the cost",
+            community: "Accessible open-source IAQ hack for budget-constrained families"
+          },
+          {
+            choice: "Internal AC Recirculation Mode in Traffic",
+            personal: "Cuts cabin PM2.5 and nitrogen dioxide inhalation by up to 75% in heavy rush-hour jams",
+            community: "Decreases solo vehicular usage when combined with carpooling"
+          },
+          {
+            choice: "Elimination of incense sticks and scented candles",
+            personal: "Removes primary indoor source of benzene, toluene, and ultrafine combustion particles",
+            community: "Reduces VOC accumulation in connected apartment corridor air"
+          },
+          {
+            choice: "Adhesive foam door weatherstripping",
+            personal: "Reduces outdoor particulate infiltration rate from 0.8 ACH down to 0.3 ACH",
+            community: "Cuts room heater thermal losses by 15%, conserving energy"
+          }
+        ]
+      },
+      scenarioC: {
+        title: "Community & Neighborhood RWA Action Plan (AQI 340)",
+        exposure: "-65% to -75%",
+        ventilation: "1:00 PM – 3:00 PM",
+        actions: [
+          {
+            time: "Morning Habit",
+            badge: "Civic Initiative",
+            badgeColor: "cyan",
+            title: "School Gate No-Idling Enforcement & Student Walking Buses",
+            description: "Organize parent-teacher volunteers to enforce engine shut-offs during morning drop-off, eliminating concentrated tailpipe toxic corridors.",
+            tactic: "Deploy no-idling signage and supervise staggered arrival zones."
+          },
+          {
+            time: "Daytime Protocol",
+            badge: "Bio-Waste Swap",
+            badgeColor: "emerald",
+            title: "Zero-Burning Dry Leaf Composting & Soil Mulching",
+            description: "Open leaf burning is a primary winter haze driver. Designate society composting pens and shred leaves for lawn moisture retention.",
+            tactic: "Water-spray garden perimeter before 8:00 AM to bind fugitive dust."
+          },
+          {
+            time: "Night Shift Support",
+            badge: "Warmth Swap",
+            badgeColor: "indigo",
+            title: "Electric Heating & Warm Gear for Society Security Staff",
+            description: "Security guards frequently burn trash or scrap wood for warmth at night. Supply clean radiant electric heating.",
+            tactic: "Equip guard kiosks with electric oil radiators and thermal blankets to stop open fire bins."
+          },
+          {
+            time: "Public Haven",
+            badge: "Community Hub",
+            badgeColor: "rose",
+            title: "Clubhouse / Library 'Clean Air Respite Hub'",
+            description: "Equip society clubhouse with HEPA units as a refuge for domestic staff, construction workers, and vulnerable elders.",
+            tactic: "Keep clubhouse HEPA filters running continuously from 8:00 AM to 8:00 PM."
+          }
+        ],
+        ledger: [
+          {
+            choice: "Providing electric radiators to night security staff",
+            personal: "Prevents toxic ground-level smoke plume from entering ground & 1st-floor windows",
+            community: "Stops toxic dioxin and PAH release from burning treated wood and plastic waste"
+          },
+          {
+            choice: "School Gate Strict No-Idling Enforcement",
+            personal: "Cuts child inhalation of raw diesel soot and NO2 at school gates by ~65%",
+            community: "Eliminates dozens of stationary idling combustion engines during inversions"
+          },
+          {
+            choice: "Community Composting instead of Leaf Burning",
+            personal: "Eliminates choking localized smoke that triggers asthma attacks in adjacent blocks",
+            community: "Converts seasonal bio-waste into rich soil conditioner without emissions"
+          },
+          {
+            choice: "Public Clubhouse Clean Air Sanctuary",
+            personal: "Gives high-exposure workers and seniors a protected environment with AQI < 50",
+            community: "Builds neighborhood climate resilience and equitable clean air access"
+          }
+        ]
+      }
+    };
+
+    let activeScenario = 'scenarioA';
+
+    function renderEngine(scenarioKey) {
+      const data = scenarios[scenarioKey];
+      document.getElementById('planTitle').textContent = data.title;
+      document.getElementById('statExposure').textContent = data.exposure;
+      document.getElementById('statVentilation').textContent = data.ventilation;
+
+      // Render Action Cards
+      const container = document.getElementById('actionListContainer');
+      container.innerHTML = '';
+      data.actions.forEach((act, idx) => {
+        const badgeColors = {
+          rose: 'bg-rose-100 text-rose-800 border-rose-200',
+          amber: 'bg-amber-100 text-amber-800 border-amber-200',
+          emerald: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          cyan: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+          indigo: 'bg-indigo-100 text-indigo-800 border-indigo-200'
+        };
+        const colorClass = badgeColors[act.badgeColor] || badgeColors.emerald;
+
+        const card = document.createElement('div');
+        card.className = "p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition space-y-2 print-card";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <span class="w-5 h-5 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-800 text-xs font-bold font-mono">
+                ${idx + 1}
+              </span>
+              <span class="text-xs font-bold text-slate-900">${act.time}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${colorClass}">
+              ${act.badge}
+            </span>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">${act.title}</h4>
+            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${act.description}</p>
+          </div>
+          <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 flex items-start space-x-1.5">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5"></i>
+            <div><strong>Tactic:</strong> ${act.tactic}</div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // Render Impact Ledger
+      const ledgerBody = document.getElementById('ledgerTableBody');
+      ledgerBody.innerHTML = '';
+      data.ledger.forEach((row) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition";
+        tr.innerHTML = `
+          <td class="py-3 px-3 font-semibold text-slate-900 align-top">${row.choice}</td>
+          <td class="py-3 px-3 text-[11px] text-emerald-900 align-top leading-relaxed">
+            <div class="flex items-start gap-1">
+              <span class="text-emerald-600 font-bold shrink-0">↓</span>
+              <span class="font-medium">${row.personal}</span>
+            </div>
+          </td>
+          <td class="py-3 px-3 text-[11px] text-cyan-900 align-top leading-relaxed">
+            <div class="flex items-start gap-1">
+              <i data-lucide="leaf" class="w-3.5 h-3.5 text-cyan-600 shrink-0 mt-0.5"></i>
+              <span class="font-medium">${row.community}</span>
+            </div>
+          </td>
+        `;
+        ledgerBody.appendChild(tr);
+      });
+
+      lucide.createIcons();
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = text;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2500);
+    }
+
+    // Event Listeners
+    document.getElementById('execScenarioA').addEventListener('click', () => {
+      activeScenario = 'scenarioA';
+      renderEngine('scenarioA');
+      showToast('Loaded Scenario A: Severe Morning Inversion');
+    });
+
+    document.getElementById('execScenarioB').addEventListener('click', () => {
+      activeScenario = 'scenarioB';
+      renderEngine('scenarioB');
+      showToast('Loaded Scenario B: Evening Commuter & DIY IAQ');
+    });
+
+    document.getElementById('execScenarioC').addEventListener('click', () => {
+      activeScenario = 'scenarioC';
+      renderEngine('scenarioC');
+      showToast('Loaded Scenario C: Community RWA Action');
+    });
+
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          t.className = "mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900";
+        });
+        tab.className = "mode-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-xs";
+        
+        const mode = tab.dataset.mode;
+        if (mode === 'routine') renderEngine('scenarioA');
+        else if (mode === 'iaq_lab') renderEngine('scenarioB');
+        else renderEngine('scenarioC');
+        showToast(`Switched view to ${tab.textContent.trim()}`);
+      });
+    });
+
+    document.getElementById('copyLedgerBtn').addEventListener('click', () => {
+      const data = scenarios[activeScenario];
+      let str = `=== ${data.title} — Choice -> Direct Impact Ledger ===\n\n`;
+      data.ledger.forEach((l, i) => {
+        str += `${i+1}. Choice: ${l.choice}\n   Personal Impact: ${l.personal}\n   Community Impact: ${l.community}\n\n`;
+      });
+      navigator.clipboard.writeText(str).then(() => showToast('Impact Ledger copied to clipboard!'));
+    });
+
+    document.getElementById('printLedgerBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Modal
+    const promptModal = document.getElementById('promptModal');
+    document.getElementById('viewPromptBtn').addEventListener('click', () => promptModal.classList.remove('hidden', 'items-center'));
+    document.getElementById('viewPromptBtn').addEventListener('click', () => promptModal.classList.add('flex'));
+    document.getElementById('closePromptBtn').addEventListener('click', () => promptModal.classList.add('hidden'));
+    document.getElementById('closePromptModalBottom').addEventListener('click', () => promptModal.classList.add('hidden'));
+
+    // Init
+    renderEngine('scenarioA');
+  </script>
+</body>
+</html>
