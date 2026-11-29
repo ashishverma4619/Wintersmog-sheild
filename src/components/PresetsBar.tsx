@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ArrowRight, ChevronRight, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PRESET_SCENARIOS } from '../data/smogEngine';
@@ -13,29 +14,26 @@ const ACCENT_CLASSES = {
     card: 'border-rose-200 hover:border-rose-400 hover:bg-rose-50/40',
     activeCard: 'border-rose-400 bg-rose-50/50 ring-1 ring-rose-300',
     title: 'text-rose-700',
-    dot: 'bg-rose-500',
     badge: 'bg-rose-100 text-rose-800 border-rose-200',
     cta: 'text-rose-700 group-hover:text-rose-800',
   },
   amber: {
     card: 'border-amber-200 hover:border-amber-400 hover:bg-amber-50/40',
     activeCard: 'border-amber-400 bg-amber-50/50 ring-1 ring-amber-300',
-    title: 'text-amber-700',
-    dot: 'bg-amber-500',
+    title: 'text-amber-800',
     badge: 'bg-amber-100 text-amber-800 border-amber-200',
-    cta: 'text-amber-700 group-hover:text-amber-800',
+    cta: 'text-amber-800 group-hover:text-amber-900',
   },
   indigo: {
     card: 'border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/40',
     activeCard: 'border-indigo-400 bg-indigo-50/50 ring-1 ring-indigo-300',
     title: 'text-indigo-700',
-    dot: 'bg-indigo-500',
     badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
     cta: 'text-indigo-700 group-hover:text-indigo-800',
   },
 } as const;
 
-export function PresetsBar({ activeScenarioId, onSelectPreset }: PresetsBarProps) {
+export const PresetsBar = memo(function PresetsBar({ activeScenarioId, onSelectPreset }: PresetsBarProps) {
   return (
     <section className="bg-gradient-to-br from-white via-slate-50/70 to-emerald-50/30 rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs no-print">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -66,11 +64,12 @@ export function PresetsBar({ activeScenarioId, onSelectPreset }: PresetsBarProps
             <motion.button
               key={preset.id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => onSelectPreset(preset.id)}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.99 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className={`group snap-start shrink-0 w-72 md:w-auto text-left p-4 rounded-xl bg-white border transition-colors duration-150 shadow-xs flex flex-col justify-between cursor-pointer ${
+              className={`group snap-start shrink-0 w-72 md:w-auto text-left p-4 rounded-xl bg-white border transition-colors duration-150 shadow-xs flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                 isActive ? styles.activeCard : styles.card
               }`}
             >
@@ -90,8 +89,8 @@ export function PresetsBar({ activeScenarioId, onSelectPreset }: PresetsBarProps
                 className={`mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold ${styles.cta}`}
               >
                 <span>Load &amp; Generate Plan</span>
-                <ArrowRight className="w-3.5 h-3.5 hidden sm:block transform group-hover:translate-x-0.5 transition-transform" />
-                <ChevronRight className="w-3.5 h-3.5 sm:hidden" />
+                <ArrowRight className="w-3.5 h-3.5 hidden sm:block transform group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+                <ChevronRight className="w-3.5 h-3.5 sm:hidden" aria-hidden="true" />
               </div>
             </motion.button>
           );
@@ -99,4 +98,4 @@ export function PresetsBar({ activeScenarioId, onSelectPreset }: PresetsBarProps
       </div>
     </section>
   );
-}
+});

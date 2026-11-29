@@ -33,7 +33,7 @@ describe('SmogVisualShowcase', () => {
     const user = userEvent.setup();
     render(<SmogVisualShowcase context={sampleCtx} plan={samplePlan} completedCount={0} />);
 
-    await user.click(screen.getByRole('button', { name: /Home & Commute Kit/i }));
+    await user.click(screen.getByRole('tab', { name: /Home & Commute Kit/i }));
     expect(await screen.findByText(/Clean-Room Sanctuary/i)).toBeInTheDocument();
     expect(screen.getByText(/Transit & Mask Seal Protocol/i)).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Activity,
   Cpu,
@@ -67,7 +68,7 @@ const GOAL_OPTIONS: Array<{ value: GoalMode; title: string; subtitle: string }> 
   },
 ];
 
-export function ContextInputsPanel({
+export const ContextInputsPanel = memo(function ContextInputsPanel({
   context,
   engineMode,
   geminiConfigured,
@@ -172,8 +173,9 @@ export function ContextInputsPanel({
                   <button
                     key={lvl.aqi}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => onChangeContext({ ...context, aqi: lvl.aqi })}
-                    className={`py-1.5 px-1 rounded text-[11px] border transition cursor-pointer whitespace-nowrap truncate ${
+                    className={`py-1.5 px-1 rounded text-[11px] border transition cursor-pointer whitespace-nowrap truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${
                       active
                         ? 'font-bold border-rose-400 bg-rose-100 text-rose-800'
                         : 'font-medium border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -324,8 +326,9 @@ export function ContextInputsPanel({
             <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
               <button
                 type="button"
+                aria-pressed={engineMode === 'rule_engine'}
                 onClick={() => onChangeEngineMode('rule_engine')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] transition cursor-pointer whitespace-nowrap ${
+                className={`py-1.5 px-2 rounded-lg text-[11px] transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                   engineMode === 'rule_engine'
                     ? 'bg-white text-slate-900 font-bold shadow-xs'
                     : 'text-slate-600 hover:text-slate-900 font-medium'
@@ -335,8 +338,9 @@ export function ContextInputsPanel({
               </button>
               <button
                 type="button"
+                aria-pressed={engineMode === 'gemini_live'}
                 onClick={() => onChangeEngineMode('gemini_live')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] transition cursor-pointer whitespace-nowrap ${
+                className={`py-1.5 px-2 rounded-lg text-[11px] transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                   engineMode === 'gemini_live'
                     ? 'bg-emerald-600 text-white font-bold shadow-xs'
                     : 'text-slate-600 hover:text-slate-900 font-medium'
@@ -393,4 +397,4 @@ export function ContextInputsPanel({
       </div>
     </aside>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   Wind,
   ShieldCheck,
@@ -40,7 +40,11 @@ const PARTICLE_SEEDS = [
   { id: 7, x: '86%', y: '58%', size: 6, duration: 6.4, delay: 0.4 },
 ];
 
-export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisualShowcaseProps) {
+export const SmogVisualShowcase = memo(function SmogVisualShowcase({
+  context,
+  plan,
+  completedCount,
+}: SmogVisualShowcaseProps) {
   const [activeTab, setActiveTab] = useState<VisualTab>('atmospheric');
   const [splitPercent, setSplitPercent] = useState<number>(52);
   const [activeHotspot, setActiveHotspot] = useState<HotspotId>('cap');
@@ -113,29 +117,37 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
           </p>
         </div>
 
-        <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 self-start sm:self-auto shrink-0">
+        <div
+          role="tablist"
+          aria-label="Visual inspection mode"
+          className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 self-start sm:self-auto shrink-0"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'atmospheric'}
             onClick={() => setActiveTab('atmospheric')}
-            className={`relative px-2.5 py-1.5 rounded-md text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`relative px-2.5 py-1.5 rounded-md text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               activeTab === 'atmospheric'
                 ? 'bg-white text-slate-900 font-bold shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 font-medium'
             }`}
           >
-            <Sun className="w-3.5 h-3.5 text-amber-600" />
+            <Sun className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
             <span>Inversion Compare</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'defense'}
             onClick={() => setActiveTab('defense')}
-            className={`relative px-2.5 py-1.5 rounded-md text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`relative px-2.5 py-1.5 rounded-md text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               activeTab === 'defense'
                 ? 'bg-white text-slate-900 font-bold shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 font-medium'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
             <span>Home &amp; Commute Kit</span>
           </button>
         </div>
@@ -165,6 +177,7 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
                 <img
                   src={ASSETS.dispersion}
                   alt="Clear sunlit winter afternoon boulevard during safe ventilation window"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => markFailed('dispersion')}
                   className="absolute inset-0 w-full h-full object-cover"
@@ -187,6 +200,8 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
                   <img
                     src={ASSETS.inversion}
                     alt="Winter city skyline under low-lying morning thermal inversion smog"
+                    fetchPriority="high"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => markFailed('inversion')}
                     className="absolute inset-0 w-full h-full object-cover"
@@ -288,7 +303,8 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
                 value={splitPercent}
                 onChange={(e) => setSplitPercent(Number(e.target.value))}
                 aria-label="Slide to compare morning thermal inversion smog with afternoon clean dispersion"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-10"
+                aria-valuetext={`${splitPercent}% morning inversion visible`}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-10 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               />
 
               {/* Bottom Drag Hint & Live Progress */}
@@ -301,24 +317,26 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
             </div>
 
             {/* Active Hotspot Detail Readout */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={selectedHotspot.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-              >
-                <div className="space-y-0.5">
-                  <div className="text-xs font-bold text-slate-900">{selectedHotspot.title}</div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{selectedHotspot.detail}</p>
-                </div>
-                <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap shrink-0 self-start sm:self-center">
-                  {selectedHotspot.metric}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+            <div aria-live="polite">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={selectedHotspot.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-bold text-slate-900">{selectedHotspot.title}</div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{selectedHotspot.detail}</p>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap shrink-0 self-start sm:self-center">
+                    {selectedHotspot.metric}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </motion.div>
         ) : (
           <motion.div
@@ -350,6 +368,8 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
                   <img
                     src={ASSETS.sanctuary}
                     alt="Sealed bright living room running a HEPA air purifier during winter smog"
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => markFailed('sanctuary')}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -372,7 +392,7 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
                 />
                 <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
                   <span className="text-xs font-bold flex items-center gap-1.5">
-                    <Home className="w-3.5 h-3.5 text-emerald-300" />
+                    <Home className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
                     Clean-Room Sanctuary
                   </span>
                   <span className="text-[11px] font-mono font-bold tabular-nums text-emerald-300">
@@ -394,10 +414,11 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
             {/* Card 2: Outdoor Commute & Personal Respiratory Shield */}
             <motion.button
               type="button"
+              aria-pressed={defenseFocus === 'commute'}
               onClick={() => setDefenseFocus('commute')}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.99 }}
-              className={`group text-left rounded-xl overflow-hidden border transition cursor-pointer flex flex-col ${
+              className={`group text-left rounded-xl overflow-hidden border transition cursor-pointer flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600 ${
                 defenseFocus === 'commute'
                   ? 'border-cyan-600 ring-1 ring-cyan-600/30 bg-cyan-50/30'
                   : 'border-slate-200 bg-white hover:border-slate-300'
@@ -412,6 +433,8 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
                   <img
                     src={ASSETS.commute}
                     alt="N95 FFP2 respirator mask, handheld PM2.5 monitor, and winter scarf kit"
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => markFailed('commute')}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -423,7 +446,7 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
                 />
                 <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
                   <span className="text-xs font-bold flex items-center gap-1.5">
-                    <Route className="w-3.5 h-3.5 text-cyan-300" />
+                    <Route className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
                     Transit &amp; Mask Seal Protocol
                   </span>
                   <span className="text-[11px] font-mono font-bold tabular-nums text-cyan-300">
@@ -444,4 +467,4 @@ export function SmogVisualShowcase({ context, plan, completedCount }: SmogVisual
       </AnimatePresence>
     </section>
   );
-}
+});

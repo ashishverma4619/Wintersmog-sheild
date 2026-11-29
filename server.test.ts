@@ -27,7 +27,7 @@ describe('Express API routes', () => {
     mockGenerateContent.mockReset();
   });
 
-  it('GET /api/health reports server availability and secret flags', async () => {
+  it('GET /api/health reports server availability, secret flags, and security headers', async () => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.GOOGLE_MAPS_API_KEY;
     delete process.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -37,6 +37,8 @@ describe('Express API routes', () => {
     const res = await request(app).get('/api/health');
 
     expect(res.status).toBe(200);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.body).toEqual({
       ok: true,
       geminiConfigured: false,
@@ -44,13 +46,16 @@ describe('Express API routes', () => {
     });
   });
 
-  it('GET /api/weather returns 400 when lat/lng coordinates are out of bounds', async () => {
+  it('GET /api/weather rejects out-of-bounds coordinates and oversized address queries', async () => {
     process.env.GOOGLE_MAPS_API_KEY = 'test-maps-key';
     const app = createApiApp();
-    const res = await request(app).get('/api/weather?lat=999&lng=999');
 
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/out of valid latitude\/longitude bounds/i);
+    const coordRes = await request(app).get('/api/weather?lat=999&lng=999');
+    expect(coordRes.status).toBe(400);
+    expect(coordRes.body.error).toMatch(/out of valid latitude\/longitude bounds/i);
+
+    const longRes = await request(app).get(`/api/weather?address=${'a'.repeat(125)}`);
+    expect(longRes.status).toBe(400);
   });
 
   it('GET /api/weather resolves coordinates and maps current weather conditions', async () => {
@@ -91,9 +96,15 @@ describe('Express API routes', () => {
     const res = await request(app).get('/api/weather?address=Chicago&units=METRIC');
 
     expect(res.status).toBe(200);
+    expect(res.headers['x-cache']).toBe('MISS');
     expect(res.body.weather.locationName).toBe('Chicago');
     expect(res.body.weather.temperature.degrees).toBe(2.4);
     expect(res.body.weather.relativeHumidity).toBe(71);
+
+    const cachedRes = await request(app).get('/api/weather?address=chicago&units=METRIC');
+    expect(cachedRes.status).toBe(200);
+    expect(cachedRes.headers['x-cache']).toBe('HIT');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('POST /api/generate-plan returns 503 when GEMINI_API_KEY is missing', async () => {
@@ -158,7 +169,20 @@ describe('Express API routes', () => {
     });
 
     expect(okRes.status).toBe(200);
+    expect(okRes.headers['x-cache']).toBe('MISS');
     expect(okRes.body.plan.sourceLabel).toBe('Gemini Live (gemini-4-hydrogen)');
     expect(okRes.body.plan.actions[0].badgeColor).toBe('rose');
+
+    const cachedRes = await request(app).post('/api/generate-plan').send({
+      aqi: 385,
+      location: 'main_road_apartment',
+      setup: 'hepa_purifier',
+      mode: 'routine',
+      profiles: { kids: true },
+    });
+
+    expect(cachedRes.status).toBe(200);
+    expect(cachedRes.headers['x-cache']).toBe('HIT');
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
   });
 });

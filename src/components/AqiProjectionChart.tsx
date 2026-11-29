@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { BarChart3, TrendingDown } from 'lucide-react';
 import {
   Area,
@@ -115,7 +115,11 @@ function ProjectionTooltip({ active, payload, showCurrentProgress }: CustomToolt
   );
 }
 
-export function AqiProjectionChart({ context, plan, completedIds }: AqiProjectionChartProps) {
+export const AqiProjectionChart = memo(function AqiProjectionChart({
+  context,
+  plan,
+  completedIds,
+}: AqiProjectionChartProps) {
   const [chartMode, setChartMode] = useState<ChartMode>('line');
 
   const totalSteps = Math.max(plan.actions.length, 1);
@@ -190,30 +194,31 @@ export function AqiProjectionChart({ context, plan, completedIds }: AqiProjectio
           </div>
         </div>
 
-        {/* Chart Type Segmented Switch */}
         <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 self-start sm:self-auto shrink-0 no-print">
           <button
             type="button"
+            aria-pressed={chartMode === 'line'}
             onClick={() => setChartMode('line')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               chartMode === 'line'
                 ? 'bg-white text-slate-900 font-bold shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 font-medium'
             }`}
           >
-            <TrendingDown className="w-3.5 h-3.5 text-emerald-600" />
+            <TrendingDown className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
             <span>Trend Line</span>
           </button>
           <button
             type="button"
+            aria-pressed={chartMode === 'bar'}
             onClick={() => setChartMode('bar')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               chartMode === 'bar'
                 ? 'bg-white text-slate-900 font-bold shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 font-medium'
             }`}
           >
-            <BarChart3 className="w-3.5 h-3.5 text-cyan-600" />
+            <BarChart3 className="w-3.5 h-3.5 text-cyan-600" aria-hidden="true" />
             <span>Bar Chart</span>
           </button>
         </div>
@@ -381,4 +386,4 @@ export function AqiProjectionChart({ context, plan, completedIds }: AqiProjectio
       </div>
     </div>
   );
-}
+});

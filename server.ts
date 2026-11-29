@@ -3,53 +3,50 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import {
+  getAqiLabel,
+  LOCATION_LABELS,
+  MASTER_SYSTEM_PROMPT,
+  MODE_LABELS,
+  SETUP_LABELS,
+  VALID_PROFILE_KEYS,
+} from './src/data/smogConstants.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const MASTER_SYSTEM_PROMPT = `You are the Urban Air Quality Assistant, a practical, empathetic GenAI copilot helping families and communities navigate severe winter smog and urban air pollution.
-
-Core Responsibilities:
-1. Low-Emission Daily Routines: Create realistic morning-to-night schedules accounting for winter temperature inversions, calm wind stagnation, rush-hour spikes, and midday dispersion windows.
-2. Indoor Air Quality (IAQ) Hacks: Suggest practical, budget-aware actions—clean-room prioritization, sealing drafts/door gaps, timing window ventilation, filtration/DIY box-fan setups, and cutting indoor PM2.5 sources (cooking smoke, incense/candles, dry sweeping).
-3. Sustainable Alternatives: Recommend realistic low-emission swaps for commuting, errands, warmth/heating, and neighborhood habits tailored to the user's location and lifestyle.
-4. Direct Impact Explanations: For every recommendation, clearly state the direct impact of the choice—both on immediate personal/indoor exposure (PM2.5, PM10, NO2) and on local community emissions.
-
-Rules:
-- Clearly distinguish between user-provided local AQI readings and general winter smog guidance.
-- Never endorse unverified folk remedies as substitutes for N95/FFP2 filtration or HEPA air cleaning.
-- Return concise, high-utility JSON matching the requested schema with 4 actionable timeline/zone steps and 4 Choice-to-Impact Ledger rows.`;
-
-const LOCATION_LABELS: Record<string, string> = {
-  main_road_apartment: 'Main Arterial Road Apartment (High Heavy Vehicle / NO2 Exposure)',
-  inner_residential_lane: 'Inner Residential Colony / Low-Rise Building',
-  suburban_independent: 'Suburban Independent House (Perimeter Cold Draughts)',
-  industrial_construction_belt: 'Industrial, Highway or Active Construction Perimeter',
-  highrise_upper_floor: 'High-Rise Apartment (8th Floor & Above / Wind Shear)',
-};
-
-const SETUP_LABELS: Record<string, string> = {
-  hepa_purifier: 'Dedicated HEPA Air Purifier (1–2 units in bedrooms)',
-  no_purifier_basic: 'No Air Purifier (Only ceiling fans & basic window mesh)',
-  diy_boxfan: 'DIY Box-Fan Setup with MERV-13 Filter',
-  whole_house_central: 'Central HVAC with Filter / Cross-Vent Exhaust Only',
-};
-
-const MODE_LABELS: Record<string, string> = {
-  routine: 'Family Daily Routine Planner',
-  iaq_lab: 'Indoor Air Quality (IAQ) Hack Lab',
-  sustainable_swaps: 'Sustainable Swaps & Community Habits',
-};
-
-function getAqiLabel(aqi: number): string {
-  if (aqi <= 100) return 'Moderate';
-  if (aqi <= 200) return 'Poor';
-  if (aqi <= 300) return 'Very Poor';
-  if (aqi <= 400) return 'Severe Smog';
-  return 'Hazardous Emergency';
-}
-
 const GMP_SOLUTION_ID = 'gmp_mcp_codeassist_v1_aistudio';
+const UPSTREAM_TIMEOUT_MS = 10_000;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 100;
+
+class TtlCache<T> {
+  private store = new Map<string, { value: T; expiresAt: number }>();
+
+  get(key: string): T | null {
+    const entry = this.store.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+      this.store.delete(key);
+      return null;
+    }
+    return entry.value;
+  }
+
+  set(key: string, value: T): void {
+    if (this.store.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = this.store.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.store.delete(oldestKey);
+      }
+    }
+    this.store.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+  }
+
+  clear(): void {
+    this.store.clear();
+  }
+}
 
 function getMapsApiKey(): string {
   return (
@@ -58,6 +55,13 @@ function getMapsApiKey(): string {
     process.env.MAPS_API_KEY ||
     ''
   ).trim();
+}
+
+function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  return fetch(url, {
+    ...init,
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
 }
 
 function isGmpQuotaError(status: number, payload: unknown): boolean {
@@ -106,9 +110,8 @@ async function geocodeForward(
   | { ok: true; lat: number; lng: number; locationName: string; formattedAddress: string }
   | { ok: false; status: number; error: string; quotaExceeded?: boolean }
 > {
-  // Primary: Geocoding API v4 (https://developers.google.com/maps/documentation/geocoding?utm_campaign=gmp_mcp_codeassist_v1_aistudio)
   const v4Url = `https://geocode.googleapis.com/v4/geocode/address/${encodeURIComponent(address)}?languageCode=en`;
-  const v4Res = await fetch(v4Url, {
+  const v4Res = await fetchWithTimeout(v4Url, {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
@@ -146,7 +149,7 @@ async function geocodeForward(
     v3Url.searchParams.set('language', 'en');
     v3Url.searchParams.set('key', apiKey);
 
-    const v3Res = await fetch(v3Url.toString(), {
+    const v3Res = await fetchWithTimeout(v3Url.toString(), {
       method: 'GET',
       headers: { 'X-Goog-Maps-Solution-ID': GMP_SOLUTION_ID },
     });
@@ -193,7 +196,7 @@ async function geocodeReverse(
   v4Url.searchParams.set('location.longitude', String(lng));
   v4Url.searchParams.set('languageCode', 'en');
 
-  const v4Res = await fetch(v4Url.toString(), {
+  const v4Res = await fetchWithTimeout(v4Url.toString(), {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
@@ -220,7 +223,7 @@ async function geocodeReverse(
     v3Url.searchParams.set('latlng', `${lat},${lng}`);
     v3Url.searchParams.set('language', 'en');
     v3Url.searchParams.set('key', apiKey);
-    const v3Res = await fetch(v3Url.toString(), {
+    const v3Res = await fetchWithTimeout(v3Url.toString(), {
       method: 'GET',
       headers: { 'X-Goog-Maps-Solution-ID': GMP_SOLUTION_ID },
     });
@@ -241,9 +244,113 @@ async function geocodeReverse(
   return { locationName: fallbackCoord, formattedAddress: fallbackCoord };
 }
 
+interface FormattedWeatherResponse {
+  weather: {
+    locationName: string;
+    formattedAddress: string;
+    coordinates: { latitude: number; longitude: number };
+    temperature: { degrees: number; unit: 'CELSIUS' | 'FAHRENHEIT' };
+    feelsLike: { degrees: number; unit: 'CELSIUS' | 'FAHRENHEIT' } | null;
+    relativeHumidity: number;
+    conditionText: string;
+    conditionType: string;
+    iconUrl: string | null;
+    windSpeed: { value: number; unit: string } | null;
+    currentTime: string | null;
+    isDaytime: boolean | null;
+  };
+}
+
+function buildWeatherResponse(
+  weatherPayload: Record<string, unknown>,
+  meta: { latitude: number; longitude: number; locationName: string; formattedAddress: string }
+): FormattedWeatherResponse | null {
+  const tempObj = weatherPayload.temperature as { degrees?: unknown; unit?: unknown } | undefined;
+  const feelsObj = weatherPayload.feelsLikeTemperature as { degrees?: unknown; unit?: unknown } | undefined;
+  const condObj = weatherPayload.weatherCondition as
+    | { description?: { text?: unknown }; type?: unknown; iconBaseUri?: unknown }
+    | undefined;
+  const windObj = weatherPayload.wind as { speed?: { value?: unknown; unit?: unknown } } | undefined;
+
+  const tempDegrees = Number(tempObj?.degrees);
+  const humidity = Number(weatherPayload.relativeHumidity);
+  if (!Number.isFinite(tempDegrees) || !Number.isFinite(humidity)) {
+    return null;
+  }
+
+  const iconBase = typeof condObj?.iconBaseUri === 'string' && condObj.iconBaseUri.startsWith('https://')
+    ? `${condObj.iconBaseUri}.svg`
+    : null;
+
+  return {
+    weather: {
+      locationName: meta.locationName,
+      formattedAddress: meta.formattedAddress,
+      coordinates: { latitude: meta.latitude, longitude: meta.longitude },
+      temperature: {
+        degrees: tempDegrees,
+        unit: tempObj?.unit === 'FAHRENHEIT' ? 'FAHRENHEIT' : 'CELSIUS',
+      },
+      feelsLike:
+        typeof feelsObj?.degrees === 'number'
+          ? {
+              degrees: feelsObj.degrees,
+              unit: feelsObj.unit === 'FAHRENHEIT' ? 'FAHRENHEIT' : 'CELSIUS',
+            }
+          : null,
+      relativeHumidity: Math.round(humidity),
+      conditionText: String(condObj?.description?.text || 'Current conditions'),
+      conditionType: String(condObj?.type || 'UNKNOWN'),
+      iconUrl: iconBase,
+      windSpeed:
+        typeof windObj?.speed?.value === 'number'
+          ? {
+              value: windObj.speed.value,
+              unit: String(windObj.speed.unit || ''),
+            }
+          : null,
+      currentTime: typeof weatherPayload.currentTime === 'string' ? weatherPayload.currentTime : null,
+      isDaytime: typeof weatherPayload.isDaytime === 'boolean' ? weatherPayload.isDaytime : null,
+    },
+  };
+}
+
 export function createApiApp() {
   const app = express();
-  app.use(express.json({ limit: '256kb' }));
+  const weatherCache = new TtlCache<FormattedWeatherResponse>();
+  const planCache = new TtlCache<Record<string, unknown>>();
+  const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '128kb' }));
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+    next();
+  });
+
+  app.use('/api', (req, res, next) => {
+    if (process.env.VITEST || req.path === '/health') {
+      next();
+      return;
+    }
+    const clientIp = req.ip || 'local';
+    const now = Date.now();
+    const bucket = rateBuckets.get(clientIp);
+    if (!bucket || now > bucket.resetAt) {
+      rateBuckets.set(clientIp, { count: 1, resetAt: now + 60_000 });
+      next();
+      return;
+    }
+    if (bucket.count >= 60) {
+      res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
+      return;
+    }
+    bucket.count += 1;
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -253,8 +360,6 @@ export function createApiApp() {
     });
   });
 
-  // Real-time local weather summary via Google Maps Platform Weather API & Geocoding API
-  // Docs: https://developers.google.com/maps/documentation/weather/reference/rest/v1/currentConditions/lookup?utm_campaign=gmp_mcp_codeassist_v1_aistudio
   app.get('/api/weather', async (req, res) => {
     const mapsApiKey = getMapsApiKey();
     if (!mapsApiKey) {
@@ -271,17 +376,37 @@ export function createApiApp() {
     const lngParam = req.query.lng !== undefined ? Number(req.query.lng) : NaN;
     const addressParam = typeof req.query.address === 'string' ? req.query.address.trim() : '';
 
+    if (addressParam.length > 120) {
+      res.status(400).json({ error: 'City or address query must be 120 characters or fewer.' });
+      return;
+    }
+
     try {
+      const hasCoords = Number.isFinite(latParam) && Number.isFinite(lngParam);
+      if (hasCoords && (latParam < -90 || latParam > 90 || lngParam < -180 || lngParam > 180)) {
+        res.status(400).json({ error: 'Coordinates are out of valid latitude/longitude bounds.' });
+        return;
+      }
+
+      const targetAddress = addressParam || 'New Delhi';
+      const cacheKey = hasCoords
+        ? `coords:${latParam.toFixed(3)},${lngParam.toFixed(3)}:${unitsSystem}`
+        : `addr:${targetAddress.toLowerCase()}:${unitsSystem}`;
+
+      const cachedWeather = weatherCache.get(cacheKey);
+      if (cachedWeather) {
+        res.setHeader('X-Cache', 'HIT');
+        res.json(cachedWeather);
+        return;
+      }
+
       let latitude: number;
       let longitude: number;
       let locationName: string;
       let formattedAddress: string;
+      let weatherPayload: Record<string, unknown> | null;
 
-      if (Number.isFinite(latParam) && Number.isFinite(lngParam)) {
-        if (latParam < -90 || latParam > 90 || lngParam < -180 || lngParam > 180) {
-          res.status(400).json({ error: 'Coordinates are out of valid latitude/longitude bounds.' });
-          return;
-        }
+      if (hasCoords) {
         latitude = latParam;
         longitude = lngParam;
 
@@ -292,145 +417,78 @@ export function createApiApp() {
         weatherUrl.searchParams.set('unitsSystem', unitsSystem);
 
         const [weatherRes, revGeo] = await Promise.all([
-          fetch(weatherUrl.toString(), {
+          fetchWithTimeout(weatherUrl.toString(), {
             method: 'GET',
             headers: { 'X-Goog-Maps-Solution-ID': GMP_SOLUTION_ID },
           }),
           geocodeReverse(latitude, longitude, mapsApiKey),
         ]);
 
-        const weatherPayload = await weatherRes.json().catch(() => null);
+        weatherPayload = (await weatherRes.json().catch(() => null)) as Record<string, unknown> | null;
         if (isGmpQuotaError(weatherRes.status, weatherPayload) || revGeo.quotaExceeded) {
           res.status(429).json({ error: 'Google Maps Platform quota exceeded.', quotaExceeded: true });
           return;
         }
         if (!weatherRes.ok || !weatherPayload) {
+          const errObj = weatherPayload?.error as { message?: string } | undefined;
           res.status(weatherRes.status >= 400 ? weatherRes.status : 502).json({
-            error: weatherPayload?.error?.message || `Weather API request failed (${weatherRes.status}).`,
+            error: errObj?.message || `Weather API request failed (${weatherRes.status}).`,
           });
           return;
         }
 
         locationName = revGeo.locationName;
         formattedAddress = revGeo.formattedAddress;
-
-        const tempDegrees = Number(weatherPayload?.temperature?.degrees);
-        const humidity = Number(weatherPayload?.relativeHumidity);
-        if (!Number.isFinite(tempDegrees) || !Number.isFinite(humidity)) {
-          res.status(502).json({ error: 'Weather API returned incomplete temperature or humidity readings.' });
+      } else {
+        const geo = await geocodeForward(targetAddress, mapsApiKey);
+        if (!geo.ok) {
+          res.status(geo.status).json({ error: geo.error, quotaExceeded: Boolean(geo.quotaExceeded) });
           return;
         }
 
-        res.json({
-          weather: {
-            locationName,
-            formattedAddress,
-            coordinates: { latitude, longitude },
-            temperature: {
-              degrees: tempDegrees,
-              unit: weatherPayload?.temperature?.unit === 'FAHRENHEIT' ? 'FAHRENHEIT' : 'CELSIUS',
-            },
-            feelsLike:
-              typeof weatherPayload?.feelsLikeTemperature?.degrees === 'number'
-                ? {
-                    degrees: weatherPayload.feelsLikeTemperature.degrees,
-                    unit: weatherPayload.feelsLikeTemperature.unit === 'FAHRENHEIT' ? 'FAHRENHEIT' : 'CELSIUS',
-                  }
-                : null,
-            relativeHumidity: Math.round(humidity),
-            conditionText: String(weatherPayload?.weatherCondition?.description?.text || 'Current conditions'),
-            conditionType: String(weatherPayload?.weatherCondition?.type || 'UNKNOWN'),
-            iconUrl: weatherPayload?.weatherCondition?.iconBaseUri
-              ? `${weatherPayload.weatherCondition.iconBaseUri}.svg`
-              : null,
-            windSpeed:
-              typeof weatherPayload?.wind?.speed?.value === 'number'
-                ? {
-                    value: weatherPayload.wind.speed.value,
-                    unit: String(weatherPayload.wind.speed.unit || ''),
-                  }
-                : null,
-            currentTime: typeof weatherPayload?.currentTime === 'string' ? weatherPayload.currentTime : null,
-            isDaytime: typeof weatherPayload?.isDaytime === 'boolean' ? weatherPayload.isDaytime : null,
-          },
+        latitude = geo.lat;
+        longitude = geo.lng;
+        locationName = geo.locationName;
+        formattedAddress = geo.formattedAddress;
+
+        const weatherUrl = new URL('https://weather.googleapis.com/v1/currentConditions:lookup');
+        weatherUrl.searchParams.set('key', mapsApiKey);
+        weatherUrl.searchParams.set('location.latitude', String(latitude));
+        weatherUrl.searchParams.set('location.longitude', String(longitude));
+        weatherUrl.searchParams.set('unitsSystem', unitsSystem);
+
+        const weatherRes = await fetchWithTimeout(weatherUrl.toString(), {
+          method: 'GET',
+          headers: { 'X-Goog-Maps-Solution-ID': GMP_SOLUTION_ID },
         });
-        return;
+        weatherPayload = (await weatherRes.json().catch(() => null)) as Record<string, unknown> | null;
+        if (isGmpQuotaError(weatherRes.status, weatherPayload)) {
+          res.status(429).json({ error: 'Google Maps Platform quota exceeded.', quotaExceeded: true });
+          return;
+        }
+        if (!weatherRes.ok || !weatherPayload) {
+          const errObj = weatherPayload?.error as { message?: string } | undefined;
+          res.status(weatherRes.status >= 400 ? weatherRes.status : 502).json({
+            error: errObj?.message || `Weather API request failed (${weatherRes.status}).`,
+          });
+          return;
+        }
       }
 
-      const targetAddress = addressParam || 'New Delhi';
-      const geo = await geocodeForward(targetAddress, mapsApiKey);
-      if (!geo.ok) {
-        res.status(geo.status).json({ error: geo.error, quotaExceeded: Boolean(geo.quotaExceeded) });
-        return;
-      }
-
-      latitude = geo.lat;
-      longitude = geo.lng;
-      locationName = geo.locationName;
-      formattedAddress = geo.formattedAddress;
-
-      const weatherUrl = new URL('https://weather.googleapis.com/v1/currentConditions:lookup');
-      weatherUrl.searchParams.set('key', mapsApiKey);
-      weatherUrl.searchParams.set('location.latitude', String(latitude));
-      weatherUrl.searchParams.set('location.longitude', String(longitude));
-      weatherUrl.searchParams.set('unitsSystem', unitsSystem);
-
-      const weatherRes = await fetch(weatherUrl.toString(), {
-        method: 'GET',
-        headers: { 'X-Goog-Maps-Solution-ID': GMP_SOLUTION_ID },
+      const formatted = buildWeatherResponse(weatherPayload, {
+        latitude,
+        longitude,
+        locationName,
+        formattedAddress,
       });
-      const weatherPayload = await weatherRes.json().catch(() => null);
-      if (isGmpQuotaError(weatherRes.status, weatherPayload)) {
-        res.status(429).json({ error: 'Google Maps Platform quota exceeded.', quotaExceeded: true });
-        return;
-      }
-      if (!weatherRes.ok || !weatherPayload) {
-        res.status(weatherRes.status >= 400 ? weatherRes.status : 502).json({
-          error: weatherPayload?.error?.message || `Weather API request failed (${weatherRes.status}).`,
-        });
-        return;
-      }
-
-      const tempDegrees = Number(weatherPayload?.temperature?.degrees);
-      const humidity = Number(weatherPayload?.relativeHumidity);
-      if (!Number.isFinite(tempDegrees) || !Number.isFinite(humidity)) {
+      if (!formatted) {
         res.status(502).json({ error: 'Weather API returned incomplete temperature or humidity readings.' });
         return;
       }
 
-      res.json({
-        weather: {
-          locationName,
-          formattedAddress,
-          coordinates: { latitude, longitude },
-          temperature: {
-            degrees: tempDegrees,
-            unit: weatherPayload?.temperature?.unit === 'FAHRENHEIT' ? 'FAHRENHEIT' : 'CELSIUS',
-          },
-          feelsLike:
-            typeof weatherPayload?.feelsLikeTemperature?.degrees === 'number'
-              ? {
-                  degrees: weatherPayload.feelsLikeTemperature.degrees,
-                  unit: weatherPayload.feelsLikeTemperature.unit === 'FAHRENHEIT' ? 'FAHRENHEIT' : 'CELSIUS',
-                }
-              : null,
-          relativeHumidity: Math.round(humidity),
-          conditionText: String(weatherPayload?.weatherCondition?.description?.text || 'Current conditions'),
-          conditionType: String(weatherPayload?.weatherCondition?.type || 'UNKNOWN'),
-          iconUrl: weatherPayload?.weatherCondition?.iconBaseUri
-            ? `${weatherPayload.weatherCondition.iconBaseUri}.svg`
-            : null,
-          windSpeed:
-            typeof weatherPayload?.wind?.speed?.value === 'number'
-              ? {
-                  value: weatherPayload.wind.speed.value,
-                  unit: String(weatherPayload.wind.speed.unit || ''),
-                }
-              : null,
-          currentTime: typeof weatherPayload?.currentTime === 'string' ? weatherPayload.currentTime : null,
-          isDaytime: typeof weatherPayload?.isDaytime === 'boolean' ? weatherPayload.isDaytime : null,
-        },
-      });
+      weatherCache.set(cacheKey, formatted);
+      res.setHeader('X-Cache', 'MISS');
+      res.json(formatted);
     } catch (err: unknown) {
       console.error('Error in /api/weather:', err);
       res.status(500).json({ error: 'Unable to fetch local weather right now. Please try again.' });
@@ -449,27 +507,37 @@ export function createApiApp() {
     }
 
     const body = req.body ?? {};
-    const aqi = Number(body.aqi);
+    const aqi = Math.round(Number(body.aqi));
     if (!Number.isFinite(aqi) || aqi < 0 || aqi > 999) {
       res.status(400).json({ error: 'Invalid AQI value provided.' });
       return;
     }
 
-    const location = String(body.location ?? 'main_road_apartment');
-    const setup = String(body.setup ?? 'hepa_purifier');
-    const mode = String(body.mode ?? 'routine');
-    const profiles = body.profiles && typeof body.profiles === 'object' ? body.profiles : {};
+    const rawLocation = String(body.location ?? 'main_road_apartment');
+    const rawSetup = String(body.setup ?? 'hepa_purifier');
+    const rawMode = String(body.mode ?? 'routine');
 
-    const activeProfiles = Object.entries(profiles)
-      .filter(([, enabled]) => Boolean(enabled))
-      .map(([key]) => key);
+    const location = rawLocation in LOCATION_LABELS ? rawLocation : 'main_road_apartment';
+    const setup = rawSetup in SETUP_LABELS ? rawSetup : 'hepa_purifier';
+    const mode = rawMode in MODE_LABELS ? rawMode : 'routine';
+
+    const rawProfiles = body.profiles && typeof body.profiles === 'object' ? (body.profiles as Record<string, unknown>) : {};
+    const activeProfiles = VALID_PROFILE_KEYS.filter((key) => Boolean(rawProfiles[key])).sort();
+
+    const planCacheKey = `${aqi}|${location}|${setup}|${mode}|${activeProfiles.join(',')}`;
+    const cachedPlan = planCache.get(planCacheKey);
+    if (cachedPlan) {
+      res.setHeader('X-Cache', 'HIT');
+      res.json({ plan: cachedPlan });
+      return;
+    }
 
     const userPrompt = `Generate a tailored winter air quality action plan for this exact user scenario:
 - User-reported local AQI: ${aqi} (${getAqiLabel(aqi)})
-- Location & Housing Setting: ${LOCATION_LABELS[location] ?? location}
-- Purification & Equipment Setup: ${SETUP_LABELS[setup] ?? setup}
+- Location & Housing Setting: ${LOCATION_LABELS[location as keyof typeof LOCATION_LABELS]}
+- Purification & Equipment Setup: ${SETUP_LABELS[setup as keyof typeof SETUP_LABELS]}
 - Vulnerable Household / Group Members: ${activeProfiles.length > 0 ? activeProfiles.join(', ') : 'General adult household'}
-- Primary Strategic Goal: ${MODE_LABELS[mode] ?? mode}
+- Primary Strategic Goal: ${MODE_LABELS[mode as keyof typeof MODE_LABELS]}
 
 Ensure:
 1. "actions" contains exactly 4 structured steps tailored to the goal (${mode}) and equipment (${setup}), with badgeColor strictly one of: "rose", "amber", "emerald", "cyan", "indigo".
@@ -573,12 +641,13 @@ Ensure:
         }));
       }
 
-      res.json({
-        plan: {
-          ...parsed,
-          sourceLabel: 'Gemini Live (gemini-4-hydrogen)',
-        },
-      });
+      const finalPlan = {
+        ...parsed,
+        sourceLabel: 'Gemini Live (gemini-4-hydrogen)',
+      };
+      planCache.set(planCacheKey, finalPlan);
+      res.setHeader('X-Cache', 'MISS');
+      res.json({ plan: finalPlan });
     } catch (err: unknown) {
       const errorObj = err as { status?: number; message?: string };
       const status = typeof errorObj?.status === 'number' && errorObj.status >= 400 ? errorObj.status : 500;
