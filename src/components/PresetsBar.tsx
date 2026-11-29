@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronRight, Zap } from 'lucide-react';
+import { motion } from 'motion/react';
 import { PRESET_SCENARIOS } from '../data/smogEngine';
 import type { ScenarioId } from '../types/smog';
 
@@ -62,20 +63,20 @@ export function PresetsBar({ activeScenarioId, onSelectPreset }: PresetsBarProps
           const isActive = activeScenarioId === preset.id;
 
           return (
-            <button
+            <motion.button
               key={preset.id}
               type="button"
               onClick={() => onSelectPreset(preset.id)}
-              className={`group snap-start shrink-0 w-72 md:w-auto text-left p-4 rounded-xl bg-white border transition duration-150 shadow-xs flex flex-col justify-between cursor-pointer ${
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.99 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className={`group snap-start shrink-0 w-72 md:w-auto text-left p-4 rounded-xl bg-white border transition-colors duration-150 shadow-xs flex flex-col justify-between cursor-pointer ${
                 isActive ? styles.activeCard : styles.card
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-bold flex items-center gap-1.5 ${styles.title}`}>
-                    <span className={`w-2 h-2 rounded-full ${styles.dot}`} />
-                    {preset.shortLabel}
-                  </span>
+                  <span className={`text-xs font-bold ${styles.title}`}>{preset.shortLabel}</span>
                   <span
                     className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums border whitespace-nowrap shrink-0 ${styles.badge}`}
                   >
@@ -92,7 +93,7 @@ export function PresetsBar({ activeScenarioId, onSelectPreset }: PresetsBarProps
                 <ArrowRight className="w-3.5 h-3.5 hidden sm:block transform group-hover:translate-x-0.5 transition-transform" />
                 <ChevronRight className="w-3.5 h-3.5 sm:hidden" />
               </div>
-            </button>
+            </motion.button>
           );
         })}
       </div>

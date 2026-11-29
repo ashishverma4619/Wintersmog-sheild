@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ActionPlanView } from './components/ActionPlanView';
 import { ContextInputsPanel } from './components/ContextInputsPanel';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -178,7 +179,8 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 pb-18 md:pb-8">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 pb-18 md:pb-8">
       {mapsQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm no-print">
           <span>
@@ -204,61 +206,78 @@ export function App() {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
-        {activeView === 'shield' ? (
-          <>
-            <PresetsBar activeScenarioId={activeScenarioId} onSelectPreset={handleSelectPreset} />
+        <AnimatePresence mode="wait">
+          {activeView === 'shield' ? (
+            <motion.div
+              key="view-shield"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-6"
+            >
+              <PresetsBar activeScenarioId={activeScenarioId} onSelectPreset={handleSelectPreset} />
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <ContextInputsPanel
-                context={context}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <ContextInputsPanel
+                  context={context}
+                  engineMode={engineMode}
+                  geminiConfigured={geminiConfigured}
+                  isGenerating={isGenerating}
+                  onChangeContext={handleContextChange}
+                  onChangeEngineMode={(mode) => {
+                    setEngineMode(mode);
+                    setErrorMsg(null);
+                  }}
+                  onGenerate={() => void runSynthesis(context, engineMode)}
+                  onReset={handleReset}
+                  onOpenPromptModal={() => setPromptModalOpen(true)}
+                />
+
+                <ActionPlanView
+                  context={context}
+                  plan={plan}
+                  completedIds={completedIds}
+                  isGenerating={isGenerating}
+                  errorMsg={errorMsg}
+                  onToggleComplete={handleToggleComplete}
+                  onCopyPlan={handleCopyPlan}
+                  onPrintPlan={handlePrint}
+                  onScrollToLedger={scrollToLedger}
+                  onFallbackToRuleEngine={handleFallbackToRuleEngine}
+                />
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="view-engine"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <ResponseEngineView
+                plan={plan}
+                activeGoalMode={context.mode}
+                activeScenarioId={activeScenarioId}
                 engineMode={engineMode}
-                geminiConfigured={geminiConfigured}
+                completedIds={completedIds}
                 isGenerating={isGenerating}
-                onChangeContext={handleContextChange}
+                errorMsg={errorMsg}
+                onSelectGoalMode={handleGoalModeSwitch}
+                onSelectPreset={handleSelectPreset}
                 onChangeEngineMode={(mode) => {
                   setEngineMode(mode);
                   setErrorMsg(null);
                 }}
-                onGenerate={() => void runSynthesis(context, engineMode)}
-                onReset={handleReset}
-                onOpenPromptModal={() => setPromptModalOpen(true)}
-              />
-
-              <ActionPlanView
-                context={context}
-                plan={plan}
-                completedIds={completedIds}
-                isGenerating={isGenerating}
-                errorMsg={errorMsg}
                 onToggleComplete={handleToggleComplete}
-                onCopyPlan={handleCopyPlan}
-                onPrintPlan={handlePrint}
-                onScrollToLedger={scrollToLedger}
+                onCopyLedger={handleCopyLedger}
+                onPrintLedger={handlePrint}
                 onFallbackToRuleEngine={handleFallbackToRuleEngine}
               />
-            </div>
-          </>
-        ) : (
-          <ResponseEngineView
-            plan={plan}
-            activeGoalMode={context.mode}
-            activeScenarioId={activeScenarioId}
-            engineMode={engineMode}
-            completedIds={completedIds}
-            isGenerating={isGenerating}
-            errorMsg={errorMsg}
-            onSelectGoalMode={handleGoalModeSwitch}
-            onSelectPreset={handleSelectPreset}
-            onChangeEngineMode={(mode) => {
-              setEngineMode(mode);
-              setErrorMsg(null);
-            }}
-            onToggleComplete={handleToggleComplete}
-            onCopyLedger={handleCopyLedger}
-            onPrintLedger={handlePrint}
-            onFallbackToRuleEngine={handleFallbackToRuleEngine}
-          />
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       <MobileBottomNav
@@ -286,6 +305,7 @@ export function App() {
         <span>{toastMsg ?? ''}</span>
       </div>
     </div>
+    </MotionConfig>
   );
 }
 

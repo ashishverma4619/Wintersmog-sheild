@@ -10,7 +10,9 @@ import {
   Printer,
   Table,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { AqiProjectionChart } from './AqiProjectionChart';
+import { SmogVisualShowcase } from './SmogVisualShowcase';
 import type { ActionPlan, BadgeColor, SmogContext } from '../types/smog';
 
 interface ActionPlanViewProps {
@@ -53,6 +55,8 @@ export function ActionPlanView({
     : 'Community & Sustainable Action Cards';
 
   const completedCount = plan.actions.filter((a) => completedIds[a.id]).length;
+  const totalActions = Math.max(plan.actions.length, 1);
+  const progressRatio = completedCount / totalActions;
 
   return (
     <section className="lg:col-span-8 space-y-5">
@@ -119,7 +123,13 @@ export function ActionPlanView({
       {/* Main Print-Ready Plan Container */}
       <div className={`space-y-5 print-card transition-opacity duration-150 ${isGenerating ? 'opacity-60' : 'opacity-100'}`}>
         {/* Summary Metric Banner */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <motion.div
+          key={`${plan.title}-${plan.sourceLabel}-metrics`}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+        >
           <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs text-left">
             <div className="text-[11px] text-slate-500 font-bold">Estimated PM2.5 Inhalation Cut</div>
             <div className="text-lg sm:text-xl font-bold font-mono tabular-nums text-emerald-600 mt-1">
@@ -148,26 +158,41 @@ export function ActionPlanView({
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5 font-medium">peak solar thermal boundary mixing</div>
           </div>
-        </div>
+        </motion.div>
+
+        {/* Interactive Atmospheric & Protection Visualizer */}
+        <SmogVisualShowcase context={context} plan={plan} completedCount={completedCount} />
 
         {/* Projected Air Quality Improvement Chart */}
         <AqiProjectionChart context={context} plan={plan} completedIds={completedIds} />
 
         {/* Section 1: Action Timeline Cards */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-emerald-600" />
-              <span>{sectionHeading}</span>
-            </h3>
-            <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 tabular-nums">
-              <span>
-                {completedCount}/{plan.actions.length} Checked
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 font-semibold">
-                {plan.sourceLabel}
-              </span>
+          <div className="space-y-2.5 border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-emerald-600" />
+                <span>{sectionHeading}</span>
+              </h3>
+              <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 tabular-nums">
+                <span>
+                  {completedCount}/{plan.actions.length} Checked
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 font-semibold">
+                  {plan.sourceLabel}
+                </span>
+              </div>
+            </div>
+
+            {/* Compositor-only Animated Completion Progress Track */}
+            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden no-print">
+              <motion.div
+                className="h-full w-full origin-left bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full"
+                initial={false}
+                animate={{ scaleX: progressRatio }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              />
             </div>
           </div>
 
@@ -177,9 +202,12 @@ export function ActionPlanView({
               const isDone = Boolean(completedIds[act.id]);
 
               return (
-                <div
+                <motion.div
                   key={act.id}
-                  className={`p-4 rounded-xl border transition duration-150 space-y-2.5 print-card ${
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
+                  className={`p-4 rounded-xl border transition-colors duration-150 space-y-2.5 print-card ${
                     isDone
                       ? 'bg-emerald-50/30 border-emerald-200'
                       : 'bg-slate-50/70 border-slate-200 hover:border-slate-300'
@@ -187,18 +215,19 @@ export function ActionPlanView({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <button
+                      <motion.button
                         type="button"
                         onClick={() => onToggleComplete(act.id)}
+                        whileTap={{ scale: 0.9 }}
                         aria-label={`Mark "${act.title}" as completed`}
-                        className={`w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-bold font-mono tabular-nums shadow-xs transition cursor-pointer ${
+                        className={`w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-bold font-mono tabular-nums shadow-xs transition-colors cursor-pointer ${
                           isDone
                             ? 'bg-emerald-600 border-emerald-600 text-white'
                             : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400'
                         }`}
                       >
                         {isDone ? <Check className="w-3.5 h-3.5" /> : idx + 1}
-                      </button>
+                      </motion.button>
                       <span className="text-xs font-bold text-slate-900 tabular-nums">{act.time}</span>
                     </div>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${colorClass}`}>
@@ -219,7 +248,7 @@ export function ActionPlanView({
                       <strong className="text-emerald-950 font-bold">Execution Tactic:</strong> {act.keyTactic}
                     </div>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>

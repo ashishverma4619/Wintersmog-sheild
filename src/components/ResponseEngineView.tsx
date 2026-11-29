@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   BrainCircuit,
@@ -10,7 +11,9 @@ import {
   PlayCircle,
   Printer,
   Sparkles,
+  Sun,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { PRESET_SCENARIOS } from '../data/smogEngine';
 import type { ActionPlan, BadgeColor, EngineMode, GoalMode, ScenarioId } from '../types/smog';
 
@@ -39,10 +42,25 @@ const BADGE_COLORS: Record<BadgeColor, string> = {
   indigo: 'bg-indigo-100 text-indigo-800 border-indigo-200',
 };
 
-const MODE_TABS: Array<{ mode: GoalMode; label: string }> = [
-  { mode: 'routine', label: '1. Daily Routine Planner' },
-  { mode: 'iaq_lab', label: '2. IAQ Hack Lab' },
-  { mode: 'sustainable_swaps', label: '3. Sustainable Swaps' },
+const MODE_TABS: Array<{ mode: GoalMode; label: string; image: string; caption: string }> = [
+  {
+    mode: 'routine',
+    label: '1. Daily Routine Planner',
+    image: '/src/assets/images/hero_inversion_cityscape_1795963131317.jpg',
+    caption: 'Synchronizes commutes & walks around inversion peaks',
+  },
+  {
+    mode: 'iaq_lab',
+    label: '2. IAQ Hack Lab',
+    image: '/src/assets/images/purifier_hepa_sanctuary_1795963132369.jpg',
+    caption: 'Positive clean-room sealing & HEPA recirculation',
+  },
+  {
+    mode: 'sustainable_swaps',
+    label: '3. Sustainable Swaps',
+    image: '/src/assets/images/solar_dispersion_sky_1795963132719.jpg',
+    caption: 'Zero-idling transit & afternoon ventilation',
+  },
 ];
 
 export function ResponseEngineView({
@@ -61,6 +79,7 @@ export function ResponseEngineView({
   onPrintLedger,
   onFallbackToRuleEngine,
 }: ResponseEngineViewProps) {
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
   return (
     <div className="space-y-6">
       {errorMsg && (
@@ -146,8 +165,52 @@ export function ResponseEngineView({
           </div>
         </div>
 
-        {/* Quick Preset Selector Bar */}
+        {/* Interactive Visual Strategy Cards + Quick Preset Strip */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-4 border-t border-slate-200/80 mt-4">
+          {MODE_TABS.map((tab) => {
+            const isSelected = activeGoalMode === tab.mode;
+            return (
+              <motion.button
+                key={tab.mode}
+                type="button"
+                onClick={() => onSelectGoalMode(tab.mode)}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className={`group relative overflow-hidden rounded-xl border text-left transition-colors cursor-pointer bg-white ${
+                  isSelected
+                    ? 'border-emerald-500 ring-1 ring-emerald-500/30 shadow-xs'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-3 p-2.5">
+                  <div className="w-16 h-12 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200 flex items-center justify-center">
+                    {failedThumbs[tab.mode] ? (
+                      <Sun className="w-5 h-5 text-emerald-600" />
+                    ) : (
+                      <img
+                        src={tab.image}
+                        alt={tab.label}
+                        referrerPolicy="no-referrer"
+                        onError={() => setFailedThumbs((prev) => ({ ...prev, [tab.mode]: true }))}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className={`text-xs font-bold truncate ${isSelected ? 'text-emerald-800' : 'text-slate-900'}`}>
+                      {tab.label}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate mt-0.5">{tab.caption}</div>
+                  </div>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {/* Quick Preset Selector Bar */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 mt-3">
           {PRESET_SCENARIOS.map((preset) => {
             const isSelected = activeScenarioId === preset.id;
             const borderColor =
@@ -170,13 +233,6 @@ export function ResponseEngineView({
                 ? 'text-amber-700'
                 : 'text-indigo-700';
 
-            const dotColor =
-              preset.accent === 'rose'
-                ? 'bg-rose-500'
-                : preset.accent === 'amber'
-                ? 'bg-amber-500'
-                : 'bg-indigo-500';
-
             const iconColor =
               preset.accent === 'rose'
                 ? 'text-rose-600'
@@ -185,23 +241,23 @@ export function ResponseEngineView({
                 : 'text-indigo-600';
 
             return (
-              <button
+              <motion.button
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectPreset(preset.id)}
-                className={`p-3 rounded-xl border bg-white text-left transition flex items-center justify-between gap-2 cursor-pointer ${borderColor}`}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className={`p-3 rounded-xl border bg-white text-left transition-colors flex items-center justify-between gap-2 cursor-pointer ${borderColor}`}
               >
                 <div className="min-w-0">
-                  <div className={`text-xs font-bold flex items-center gap-1.5 ${titleColor}`}>
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
-                    <span className="truncate">{preset.shortLabel}</span>
-                  </div>
+                  <div className={`text-xs font-bold truncate ${titleColor}`}>{preset.shortLabel}</div>
                   <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                     {preset.badgeLabel} · {preset.title}
                   </div>
                 </div>
                 <PlayCircle className={`w-4 h-4 shrink-0 ${iconColor}`} />
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -248,24 +304,28 @@ export function ResponseEngineView({
                 const colorClass = BADGE_COLORS[act.badgeColor] || BADGE_COLORS.emerald;
                 const isDone = Boolean(completedIds[act.id]);
                 return (
-                  <div
+                  <motion.div
                     key={act.id}
-                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition space-y-2 print-card"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
+                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition-colors space-y-2 print-card"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <button
+                        <motion.button
                           type="button"
                           onClick={() => onToggleComplete(act.id)}
+                          whileTap={{ scale: 0.9 }}
                           aria-label={`Toggle completion for ${act.title}`}
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold font-mono tabular-nums cursor-pointer transition ${
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold font-mono tabular-nums cursor-pointer transition-colors ${
                             isDone
                               ? 'bg-emerald-600 border-emerald-600 text-white'
                               : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400'
                           }`}
                         >
                           {isDone ? <Check className="w-3 h-3" /> : idx + 1}
-                        </button>
+                        </motion.button>
                         <span className="text-xs font-bold text-slate-900 tabular-nums">{act.time}</span>
                       </div>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${colorClass}`}>
@@ -286,7 +346,7 @@ export function ResponseEngineView({
                         <strong>Tactic:</strong> {act.keyTactic}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>

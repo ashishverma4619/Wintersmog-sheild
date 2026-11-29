@@ -1,4 +1,5 @@
 import { ShieldCheck, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
 import { getAqiCategory } from '../data/smogEngine';
 import type { ActiveView } from '../types/smog';
 
@@ -19,11 +20,16 @@ export function TopNav({ activeView, onSelectView, aqi, onOpenPromptModal }: Top
         <button
           type="button"
           onClick={() => onSelectView('shield')}
-          className="flex items-center gap-2.5 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg"
+          className="flex items-center gap-2.5 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg cursor-pointer"
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-cyan-500 flex items-center justify-center shadow-sm shadow-emerald-500/20 text-white shrink-0">
+          <motion.div
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-cyan-500 flex items-center justify-center shadow-sm shadow-emerald-500/20 text-white shrink-0"
+          >
             <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          </motion.div>
           <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
             WinterSmog Shield
           </span>
@@ -34,24 +40,38 @@ export function TopNav({ activeView, onSelectView, aqi, onOpenPromptModal }: Top
           <button
             type="button"
             onClick={() => onSelectView('shield')}
-            className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+            className={`relative whitespace-nowrap shrink-0 py-1.5 transition-colors cursor-pointer ${
               activeView === 'shield'
-                ? 'border-emerald-600 text-slate-900 font-semibold'
-                : 'border-transparent text-slate-600 hover:text-slate-900'
+                ? 'text-slate-900 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Shield Assistant
+            <span>Shield Assistant</span>
+            {activeView === 'shield' && (
+              <motion.span
+                layoutId="top-nav-underline"
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-emerald-600 rounded-full"
+              />
+            )}
           </button>
           <button
             type="button"
             onClick={() => onSelectView('engine')}
-            className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+            className={`relative whitespace-nowrap shrink-0 py-1.5 transition-colors cursor-pointer ${
               activeView === 'engine'
-                ? 'border-emerald-600 text-slate-900 font-semibold'
-                : 'border-transparent text-slate-600 hover:text-slate-900'
+                ? 'text-slate-900 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            AI Response Engine
+            <span>AI Response Engine</span>
+            {activeView === 'engine' && (
+              <motion.span
+                layoutId="top-nav-underline"
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-x-0 bottom-0 h-0.5 bg-emerald-600 rounded-full"
+              />
+            )}
           </button>
         </nav>
 
