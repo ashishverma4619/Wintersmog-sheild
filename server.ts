@@ -241,7 +241,7 @@ async function geocodeReverse(
   return { locationName: fallbackCoord, formattedAddress: fallbackCoord };
 }
 
-async function startServer() {
+export function createApiApp() {
   const app = express();
   app.use(express.json({ limit: '256kb' }));
 
@@ -588,6 +588,12 @@ Ensure:
     }
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = createApiApp();
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -609,4 +615,6 @@ Ensure:
   });
 }
 
-startServer();
+if (!process.env.VITEST) {
+  startServer();
+}
